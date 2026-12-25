@@ -5,6 +5,7 @@
 
 //System
 #include <cstring>
+#include <mutex>
 
 using namespace CCCoreLib;
 
@@ -22,10 +23,37 @@ ScalarField::ScalarField(const ScalarField& sf)
 	: std::vector<float>(sf)
 	, m_name{ sf.m_name }
 	, m_offset{ sf.m_offset }
-	, m_offsetHasBeenSet{ sf.m_offsetHasBeenSet }
+	, m_offsetHasBeenSet{ sf.m_offsetHasBeenSet.load() }
 	, m_localMinVal{ sf.m_localMinVal }
 	, m_localMaxVal{ sf.m_localMaxVal }
 {
+}
+
+ScalarField& ScalarField::operator=(const ScalarField& sf)
+{
+	if (this != &sf)
+	{
+		std::vector<float>::operator=(sf);
+		m_name = sf.m_name;
+		m_offset = sf.m_offset;
+		m_offsetHasBeenSet = sf.m_offsetHasBeenSet.load();
+		m_localMinVal = sf.m_localMinVal;
+		m_localMaxVal = sf.m_localMaxVal;
+	}
+
+	return *this;
+}
+
+void ScalarField::initOffset(double offset)
+{
+	// shared by all the scalar fields, as it is only used for the first value(s) of each of them
+	static std::mutex s_mutex;
+	std::lock_guard<std::mutex> lock(s_mutex);
+
+	if (!m_offsetHasBeenSet)
+	{
+		setOffset(offset);
+	}
 }
 
 void ScalarField::setName(const std::string& name)

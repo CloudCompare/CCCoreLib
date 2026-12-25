@@ -8,6 +8,7 @@
 
 // System
 #include <algorithm>
+#include <atomic>
 #include <cassert>
 #include <memory>
 #include <string>
@@ -52,6 +53,12 @@ namespace CCCoreLib
 		**/
 		CC_CORE_LIB_API ScalarField(const ScalarField& sf);
 
+		//! Copy operator
+		/** \param sf scalar field to copy
+			\warning May throw a std::bad_alloc exception
+		**/
+		CC_CORE_LIB_API ScalarField& operator=(const ScalarField& sf);
+
 		//! Sets scalar field name
 		CC_CORE_LIB_API void setName(const std::string& name);
 
@@ -66,14 +73,15 @@ namespace CCCoreLib
 
 		//! Sets the offset
 		/** \warning Dangerous. All values inside the vector are relative to the offset!
+			\warning Not thread-safe
 			\param offset the new offset value
 		**/
 		inline void setOffset(double offset)
 		{
 			assert(std::isfinite(offset));
 
-			m_offsetHasBeenSet = true;
 			m_offset = (std::abs(offset) < 100.0 ? 0.0 : offset); // don't use a too small offset, as it can cause numerical accuracy issues
+			m_offsetHasBeenSet.store(true, std::memory_order_release); // must be done last (see setValue)
 		}
 
 		//! Resets the offset
@@ -174,9 +182,12 @@ namespace CCCoreLib
 		inline void setLocalValue(std::size_t index, float value) { (*this)[index] = value; }
 		inline const float* getLocalValues() const { return data(); }
 
+		//! Sets the value of a given element
+		/** Several threads can call this method at the same time, as long as they set different elements.
+		**/
 		inline void setValue(std::size_t index, ScalarType value)
 		{
-			if (m_offsetHasBeenSet)
+			if (m_offsetHasBeenSet.load(std::memory_order_acquire))
 			{
 				// use the already set offset
 				(*this)[index] = static_cast<float>(value - m_offset);
@@ -185,7 +196,7 @@ namespace CCCoreLib
 			{
 				// if the offset has not been set yet, we use the
 				// first finite value as offset by default
-				setOffset(value);
+				initOffset(value);
 				(*this)[index] = static_cast<float>(value - m_offset);
 			}
 			else
@@ -228,11 +239,17 @@ namespace CCCoreLib
 		//! Scalar field name
 		std::string m_name;
 
-	private:
+	private: //methods
+
+		//! Sets the offset, unless another thread has already done it
+		CC_CORE_LIB_API void initOffset(double offset);
+
+	private: //members
+
 		//! Offset value (local to global)
 		double m_offset;
 		//! Whether the offset has been set or not
-		bool m_offsetHasBeenSet;
+		std::atomic<bool> m_offsetHasBeenSet;
 		//! Minimum value (local)
 		float m_localMinVal;
 		//! Maximum value (local)
