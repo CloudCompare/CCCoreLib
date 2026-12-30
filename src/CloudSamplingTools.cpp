@@ -184,6 +184,15 @@ ReferenceCloud* CloudSamplingTools::subsampleCloudRandomly(	GenericIndexedCloudP
 															unsigned newNumberOfPoints,
 															GenericProgressCallback* progressCb/*=nullptr*/)
 {
+	std::random_device rd;
+	return subsampleCloudRandomly(inputCloud, newNumberOfPoints, progressCb, rd());
+}
+
+ReferenceCloud* CloudSamplingTools::subsampleCloudRandomly(	GenericIndexedCloudPersist* inputCloud,
+															unsigned newNumberOfPoints,
+															GenericProgressCallback* progressCb,
+															unsigned seed)
+{
 	assert(inputCloud);
 
 	unsigned theCloudSize = inputCloud->size();
@@ -203,8 +212,7 @@ ReferenceCloud* CloudSamplingTools::subsampleCloudRandomly(	GenericIndexedCloudP
 	}
 
 	unsigned pointsToRemove = theCloudSize - newNumberOfPoints;
-	std::random_device rd;   // non-deterministic generator
-	std::mt19937 gen(rd());  // to seed mersenne twister.
+	std::mt19937 gen(seed);  // deterministic for a caller-supplied seed
 
 	NormalizedProgress normProgress(progressCb, pointsToRemove);
 	if (progressCb)

@@ -113,6 +113,12 @@ namespace CCCoreLib
 														unsigned newNumberOfPoints,
 														GenericProgressCallback* progressCb = nullptr);
 
+		//! Seeded variant: same as above, with a deterministic generator seed.
+		static ReferenceCloud* subsampleCloudRandomly(	GenericIndexedCloudPersist* cloud,
+														unsigned newNumberOfPoints,
+														GenericProgressCallback* progressCb,
+														unsigned seed);
+
 		//! Parameters for the scalar-field based modulation of a parameter
 		struct SFModulationParams
 		{
