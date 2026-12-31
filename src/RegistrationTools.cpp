@@ -187,7 +187,8 @@ ICPRegistrationTools::RESULT_TYPE ICPRegistrationTools::Register(	GenericIndexed
 		else if (inputDataCloud->size() > dataSamplingLimit)
 		{
 			//we resample the cloud if it's too big (speed increase)
-			data.cloud = CloudSamplingTools::subsampleCloudRandomly(inputDataCloud, dataSamplingLimit);
+			data.cloud = params.useSamplingSeed	? CloudSamplingTools::subsampleCloudRandomly(inputDataCloud, dataSamplingLimit, nullptr, params.samplingSeed)
+												: CloudSamplingTools::subsampleCloudRandomly(inputDataCloud, dataSamplingLimit);
 			if (!data.cloud)
 			{
 				return ICP_ERROR_NOT_ENOUGH_MEMORY;
@@ -287,7 +288,9 @@ ICPRegistrationTools::RESULT_TYPE ICPRegistrationTools::Register(	GenericIndexed
 		if (inputModelCloud->size() > params.samplingLimit)
 		{
 			//we resample the cloud if it's too big (speed increase)
-			ReferenceCloud* subModelCloud = CloudSamplingTools::subsampleCloudRandomly(inputModelCloud, params.samplingLimit);
+			//(with a different seed than the data cloud, so as not to select the same indexes in two clouds of the same size)
+			ReferenceCloud* subModelCloud = params.useSamplingSeed	? CloudSamplingTools::subsampleCloudRandomly(inputModelCloud, params.samplingLimit, nullptr, params.samplingSeed + 1)
+																	: CloudSamplingTools::subsampleCloudRandomly(inputModelCloud, params.samplingLimit);
 			if (!subModelCloud)
 			{
 				//not enough memory

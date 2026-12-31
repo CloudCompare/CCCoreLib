@@ -205,6 +205,8 @@ namespace CCCoreLib
 				, normalsMatching(NO_NORMAL)
 				, errorMetric(POINT_TO_POINT)
 				, robustWeighting(NO_ROBUST_WEIGHTING)
+				, useSamplingSeed(false)
+				, samplingSeed(0)
 			{}
 
 			//! Convergence type
@@ -273,6 +275,14 @@ namespace CCCoreLib
 				See ROBUST_WEIGHTING for the method and the references.
 			**/
 			ROBUST_WEIGHTING robustWeighting;
+
+			//! Whether to use samplingSeed for the random resampling of the clouds (see samplingLimit)
+			/** If false, a new random seed is drawn at each call, and the result can slightly change from one call to the next.
+			**/
+			bool useSamplingSeed;
+
+			//! Seed for the random resampling of the clouds (ignored if useSamplingSeed is false)
+			unsigned samplingSeed;
 		};
 
 		//! Registers two clouds or a cloud and a mesh
